@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Para Mi Bebé ❤️</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background-color: #030305;
+      color: #ffffff;
+      font-family: 'Courier New', Courier, monospace;
+      overflow: hidden;
+      width: 100vw;
+      height: 100vh;
+      user-select: none;
+    }
+
+    canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      z-index: 1;
+      cursor: grab;
+      touch-action: none;
+    }
+    canvas:active { cursor: grabbing; }
+
+    #introOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: radial-gradient(circle at center, #12040d 0%, #030305 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 22px;
+      text-align: center;
+      padding: 24px;
+      transition: opacity 0.8s ease;
+    }
+
+    .intro-title {
+      font-size: 16px;
+      letter-spacing: 3.5px;
+      color: #ffccd5;
+      text-shadow: 0 0 12px rgba(255, 77, 121, 0.75);
+    }
+
+    .btn-open {
+      background: linear-gradient(135deg, #ff2a5f, #a4133c);
+      border: 1.5px solid #ff8fab;
+      color: #ffffff;
+      font-family: 'Courier New', monospace;
+      font-size: 15px;
+      font-weight: bold;
+      letter-spacing: 2.5px;
+      padding: 15px 34px;
+      border-radius: 35px;
+      cursor: pointer;
+      box-shadow: 0 0 28px rgba(255, 42, 95, 0.7);
+      animation: pulseBtn 1.8s infinite;
+    }
+
+    .ui-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: 18px 14px 20px 14px;
+      pointer-events: none;
+    }
+
+    .top-text {
+      font-size: 13px;
+      letter-spacing: 3.5px;
+      color: #b89ea6;
+      text-transform: uppercase;
+    }
+
+    .bottom-section {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      max-width: 92%;
+      text-align: center;
+    }
+
+    .poem-line {
+      min-height: 36px;
+      font-size: 12.5px;
+      line-height: 1.4;
+      letter-spacing: 0.6px;
+      color: #ff758f;
+      text-shadow: 0 0 8px rgba(255, 42, 95, 0.75);
+    }
+
+    .signature-text {
+      font-size: 10.5px;
+      color: #777780;
+      letter-spacing: 0.8px;
+    }
+
+    .heart {
+      color: #ff1e56;
+      display: inline-block;
+      animation: heartbeat 1.4s infinite;
+    }
+
+    .btn-sound {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      z-index: 50;
+      background: rgba(15, 15, 22, 0.65);
+      border: 1px solid rgba(255, 182, 193, 0.25);
+      color: #f3c6d3;
+      font-size: 13px;
+      padding: 6px 9px;
+      border-radius: 50%;
+      cursor: pointer;
+      opacity: 0.45;
+      transition: opacity 0.3s;
+    }
+    .btn-sound:hover { opacity: 1; }
+
+    @keyframes heartbeat {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.25); }
+    }
+    @keyframes pulseBtn {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="introOverlay">
+    <div class="intro-title">✨ TENGO UN DETALLE PARA TI ✨</div>
+    <button type="button" class="btn-open" onclick="iniciarRegalo()">ABRIR REGALO ❤️</button>
+  </div>
+
+  <canvas id="spaceCanvas"></canvas>
+
+  <button type="button" class="btn-sound" id="audioBtn" onclick="toggleAudio()">🔊</button>
+
+  <div class="ui-layer">
+    <div class="top-text">PARA MI BEBE</div>
+    <div class="bottom-section">
+      <div id="poemText" class="poem-line"></div>
+      <div class="signature-text">Creado con mucho amor por Vudin <span class="heart">❤️</span></div>
+    </div>
+  </div>
+  <audio id="bgMusic" loop preload="auto">
+    <source src="fo.mp3" type="audio/mpeg" />
+  </audio>
+
+  <script>
+    // ==========================================
+    // CONFIGURA AQUÍ TUS ARCHIVOS (En la misma carpeta que index.html)
+    // ==========================================
+    const FOTOS_FONDO = [
+      'img 1.jpg',
+      'img 2.png',
+      'img 3.jpg',
+      'img 4.jpg',
+      'img 5.jpg',
+      'img 6.jpg',
+      'img 7.jpg',
+      'img 8.jpg',
+      'img 9.jpg',
+      'img 10.jpg',
+      'img 11.jpg',
+      'img 12.jpg'
+    ];
+
+    // Pon el nombre exacto de la foto de tu ramo (ej: 'ramo.jpg' o 'ramo.png')
+    const FOTO_RAMO_PERSONALIZADO = 'pasta.png';
+
+    // ==========================================
+    // MOTOR PRINCIPAL
+    // ==========================================
+    const canvas = document.getElementById('spaceCanvas');
+    const ctx = canvas.getContext('2d');
+    const bgMusic = document.getElementById('bgMusic');
+    const audioBtn = document.getElementById('audioBtn');
+    const poemText = document.getElementById('poemText');
+
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+    let startTime = Date.now();
+    let isCustomBouquet = false;
+    let floatingPhotos = [];
+    let bouquetASCII = [];
+
+    function precargarFotosFondo() {
+      floatingPhotos = [];
+      FOTOS_FONDO.forEach((ruta) => {
+        const img = new Image();
+        img.onload = () => {
+          floatingPhotos.push({
+            img: img,
+            baseAngle: 0,
+            radius: 360,
+            y: 0,
+            orbitSpeed: 0.00025,
+            bobPhase: Math.random() * Math.PI * 2,
+            aspect: img.width / img.height
+          });
+          const total = floatingPhotos.length;
+          floatingPhotos.forEach((ph, idx) => {
+            ph.baseAngle = (idx / total) * Math.PI * 2 + 0.3;
+            ph.radius = 330 + (idx % 3) * 115;
+            const nivelesY = [-170, -60, 55, 165];
+            ph.y = nivelesY[idx % nivelesY.length] + ((idx % 2 === 0 ? 1 : -1) * 18);
+            ph.orbitSpeed = 0.00024 * (idx % 2 === 0 ? 1 : -1);
+          });
+        };
+        img.src = ruta;
+      });
+    }
+
+    const ASCII_RAMP = " .:-=+*#%@0";
+
+    function precargarFotoRamo(ruta) {
+      if (!ruta) return;
+      const img = new Image();
+      img.crossOrigin = "Anonymous";
+
+      img.onload = () => {
+        try {
+          const tempCanvas = document.createElement('canvas');
+          const tCtx = tempCanvas.getContext('2d');
+          const fontSize = width < 600 ? 6.2 : 8.0;
+          const maxCols = Math.floor((width * 0.78) / (fontSize * 0.6));
+          const maxRows = Math.floor((height * 0.72) / fontSize);
+          const ratio = img.width / img.height;
+
+          let cols = maxCols;
+          let rows = Math.floor((cols / ratio) * 0.56);
+          if (rows > maxRows) {
+            rows = maxRows;
+            cols = Math.floor((rows * ratio) / 0.56);
+          }
+
+          tempCanvas.width = cols;
+          tempCanvas.height = rows;
+          tCtx.drawImage(img, 0, 0, cols, rows);
+
+          const data = tCtx.getImageData(0, 0, cols, rows).data;
+
+          const cornerR = data[0], cornerG = data[1], cornerB = data[2];
+          const isDarkBg = (cornerR + cornerG + cornerB) / 3 < 45;
+          const isLightBg = (cornerR + cornerG + cornerB) / 3 > 215;
+
+          const charW = fontSize * 0.6;
+          const charH = fontSize;
+          const halfW = (cols * charW) / 2;
+          const halfH = (rows * charH) / 2;
+
+          const nuevosPuntos = [];
+
+          for (let y = 0; y < rows; y++) {
+            for (let x = 0; x < cols; x++) {
+              const i = (y * cols + x) * 4;
+              const r = data[i], g = data[i + 1], b = data[i + 2], a = data[i + 3];
+              const bright = r * 0.299 + g * 0.587 + b * 0.114;
+
+              if (a < 60) continue;
+              if (isDarkBg && bright < 24) continue;
+              if (isLightBg && Math.abs(r - cornerR) < 22 && Math.abs(g - cornerG) < 22 && Math.abs(b - cornerB) < 22) continue;
+
+              const chIdx = Math.floor((bright / 255) * (ASCII_RAMP.length - 1));
+              const normX = (x / cols) * 2 - 1;
+              const cylinderCurve = Math.cos(normX * Math.PI * 0.45) * 45;
+              const zDepth = cylinderCurve + (bright / 255) * 32 - 25;
+
+              nuevosPuntos.push({
+                x: x * charW - halfW,
+                y: y * charH - halfH,
+                z: zDepth,
+                char: ASCII_RAMP[chIdx],
+                color: `rgb(${r},${g},${b})`,
+                fontSize: fontSize,
+                delay: (y / rows) * 650
+              });
+            }
+          }
+
+          if (nuevosPuntos.length > 0) {
+            isCustomBouquet = true;
+            bouquetASCII = nuevosPuntos;
+            cam.targetRotY = 0;
+            cam.targetRotX = 0;
+            cam.autoSpin = 0;
+          }
+        } catch (err) {
+          console.warn("Vista local sin servidor: sube la carpeta a GitHub/Netlify para ver la foto convertida a ASCII.", err);
+        }
+      };
+
+      img.onerror = () => {
+        console.warn("No se encontró la imagen del ramo:", ruta, "- Verifica que el nombre y la extensión (.jpg/.png) sean exactos.");
+      };
+
+      img.src = ruta;
+    }
+
+    function iniciarRegalo() {
+      const overlay = document.getElementById('introOverlay');
+      overlay.style.opacity = '0';
+      setTimeout(() => overlay.style.display = 'none', 800);
+      startTime = Date.now();
+      bgMusic.volume = 0.85;
+      bgMusic.play().then(() => audioBtn.textContent = "🔊").catch(() => audioBtn.textContent = "🔇");
+    }
+
+    function toggleAudio() {
+      if (bgMusic.paused) {
+        bgMusic.play();
+        audioBtn.textContent = "🔊";
+      } else {
+        bgMusic.pause();
+        audioBtn.textContent = "🔇";
+      }
+    }
+
+    const POEM_VERSES = [
+      "Hoy celebramos nuestro primer año juntos, y quise regalarte este pequeño rincón hecho a medida,",
+      "creado con cada pedacito de lo que siento por ti.",
+      "Aquí reuní las fotos que más me encantan de ti, que en realidad son todas,",
+      "porque en cada una encuentro esa luz y esa sonrisa que me roban el aliento.",
+      "Mientras ves estas imágenes, suena de fondo tu canción favorita,",
+      "esa misma que un día me dedicaste y que desde entonces se volvió nuestra;",
+      "porque cada vez que la escucho, sin importar dónde esté, mi mente viaja directo hacia ti.",
+      "Gracias por estos doce meses de risas, complicidad y cariño, por ser mi lugar seguro y mi mejor historia.",
+      "Feliz primer aniversario, mi amor; esto es apenas el comienzo de todo lo que nos falta por vivir."
+    ];
+    let verseIdx = 0;
+    let typingTimer = null;
+
+    function escribirVerso(texto) {
+      clearInterval(typingTimer);
+      poemText.textContent = "";
+      let i = 0;
+      typingTimer = setInterval(() => {
+        if (i < texto.length) {
+          poemText.textContent += texto.charAt(i);
+          i++;
+        } else {
+          clearInterval(typingTimer);
+        }
+      }, 45);
+    }
+
+    escribirVerso(POEM_VERSES[0]);
+    verseIdx = 1;
+    setInterval(() => {
+      escribirVerso(POEM_VERSES[verseIdx]);
+      verseIdx = (verseIdx + 1) % POEM_VERSES.length;
+    }, 6500);
+
+    let cam = {
+      rotY: 0, rotX: 0.08, targetRotY: 0, targetRotX: 0.08,
+      autoSpin: 0.0035, panX: 0, panY: 0, targetPanX: 0, targetPanY: 0,
+      zoom: 1, targetZoom: 1, mode: null, lastX: 0, lastY: 0
+    };
+    let mouse = { x: -9999, y: -9999 };
+    let activePointers = new Map();
+    let lastPinchDist = null;
+
+    canvas.addEventListener('contextmenu', e => e.preventDefault());
+    canvas.addEventListener('pointerdown', e => {
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      cam.lastX = e.clientX;
+      cam.lastY = e.clientY;
+      if (activePointers.size === 2) {
+        cam.mode = 'pinch';
+        const pts = Array.from(activePointers.values());
+        lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      } else {
+        cam.mode = (e.button === 2 || e.shiftKey) ? 'pan' : 'orbit';
+      }
+      cam.autoSpin = 0;
+    });
+
+    window.addEventListener('pointermove', e => {
+      mouse.x = e.clientX;
+      mouse.y = e.clientY;
+      if (activePointers.has(e.pointerId)) {
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      }
+      if (!cam.mode) return;
+
+      if (cam.mode === 'pinch' && activePointers.size === 2) {
+        const pts = Array.from(activePointers.values());
+        const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        if (lastPinchDist) {
+          cam.targetZoom = Math.max(0.5, Math.min(2.4, cam.targetZoom * (dist / lastPinchDist)));
+        }
+        lastPinchDist = dist;
+        return;
+      }
+
+      const dx = e.clientX - cam.lastX;
+      const dy = e.clientY - cam.lastY;
+      if (cam.mode === 'orbit') {
+        cam.targetRotY += dx * 0.0075;
+        cam.targetRotX += dy * 0.006;
+        cam.targetRotX = Math.max(-0.9, Math.min(0.9, cam.targetRotX));
+      } else if (cam.mode === 'pan') {
+        cam.targetPanX += dx;
+        cam.targetPanY += dy;
+      }
+      cam.lastX = e.clientX;
+      cam.lastY = e.clientY;
+    });
+
+    window.addEventListener('pointerup', e => {
+      activePointers.delete(e.pointerId);
+      if (activePointers.size < 2) lastPinchDist = null;
+      if (activePointers.size === 0) {
+        cam.mode = null;
+        if (!isCustomBouquet) cam.autoSpin = 0.0035;
+      }
+    });
+
+    window.addEventListener('wheel', e => {
+      e.preventDefault();
+      cam.targetZoom = Math.max(0.5, Math.min(2.4, cam.targetZoom * (e.deltaY < 0 ? 1.08 : 0.92)));
+    }, { passive: false });
+
+    let spaceStars = [];
+    function initStars3D() {
+      spaceStars = [];
+      const count = Math.floor((width * height) / 4800);
+      for (let i = 0; i < count; i++) {
+        spaceStars.push({
+          x: (Math.random() - 0.5) * width * 2.2,
+          y: (Math.random() - 0.5) * height * 2.2,
+          z: (Math.random() - 0.5) * 900,
+          speedY: -(0.12 + Math.random() * 0.28),
+          isHeart: Math.random() < 0.14,
+          size: Math.random() * 5 + 6,
+          alpha: 0.25 + Math.random() * 0.75,
+          twinkle: (Math.random() * 0.02 + 0.008) * (Math.random() < 0.5 ? 1 : -1)
+        });
+      }
+    }
+
+    function buildBouquetASCII() {
+      if (isCustomBouquet) return;
+      bouquetASCII = [];
+      const fontSize = width < 600 ? 6.4 : 8.2;
+      const scale = Math.min(width / 540, height / 640) * 0.92;
+
+      function addChar3D(x, y, z, ch, col, delayOrder) {
+        bouquetASCII.push({
+          x: x * scale, y: y * scale, z: z * scale,
+          char: ch, color: col, fontSize: fontSize,
+          delay: delayOrder * 700 + Math.random() * 140
+        });
+      }
+
+      for (let p = 0; p < 8; p++) {
+        const baseAng = (p / 8) * Math.PI * 2;
+        for (let h = 0; h < 85; h += 6.8) {
+          const prog = h / 85;
+          const halfW = prog * 34;
+          for (let dx = -halfW; dx <= halfW; dx += 6.8) {
+            const rad = 115 + prog * 24;
+            const ang = baseAng + (dx / rad);
+            const isBorder = Math.abs(dx) > halfW - 6.5;
+            addChar3D(Math.cos(ang) * rad, -225 + h, Math.sin(ang) * rad, isBorder ? ':' : '.', isBorder ? '#9d96a8' : '#4a4652', 0.1);
+          }
+        }
+      }
+
+      for (let i = 0; i < 14; i++) {
+        const ang = (i / 14) * Math.PI * 2;
+        const baseR = 118, by = (i % 2 === 0) ? -45 : -85;
+        for (let l = 0; l < 48; l += 5.8) {
+          const w = Math.sin((l / 48) * Math.PI) * 18;
+          for (let dw = -w; dw <= w; dw += 5.8) {
+            const r = baseR + l, theta = ang + (dw / r);
+            const isVein = Math.abs(dw) < 3;
+            addChar3D(Math.cos(theta) * r, by - l * 0.42, Math.sin(theta) * r, isVein ? '=' : '%', isVein ? '#80ed99' : '#2d6a4f', 0.22);
+          }
+        }
+      }
+
+      const flowers3D = [
+        { cx: 0,    cy: -145, cz: 0,    r: 42, pal: ['#4a081c', '#a4133c', '#e01e37', '#ff758f'] },
+        { cx: -65,  cy: -115, cz: 55,   r: 40, pal: ['#590d22', '#c9184a', '#ff4d6d', '#ffb3c1'] },
+        { cx: 65,   cy: -115, cz: 55,   r: 40, pal: ['#4a081c', '#9e1946', '#d90429', '#ff8fa3'] },
+        { cx: -65,  cy: -115, cz: -55,  r: 40, pal: ['#7f4f24', '#ca6702', '#ee9b00', '#ffe169'] },
+        { cx: 65,   cy: -115, cz: -55,  r: 40, pal: ['#3c096c', '#7b2cbf', '#c77dff', '#e0aaff'] },
+        { cx: -118, cy: -68,  cz: 38,   r: 42, pal: ['#7f4f24', '#ca6702', '#ee9b00', '#ffe169'] },
+        { cx: -45,  cy: -65,  cz: 105,  r: 44, pal: ['#590d22', '#b5173c', '#ff4d6d', '#ffccd5'] },
+        { cx: 45,   cy: -68,  cz: 105,  r: 43, pal: ['#3c096c', '#7b2cbf', '#c77dff', '#e0aaff'] },
+        { cx: 118,  cy: -65,  cz: 38,   r: 42, pal: ['#6b705c', '#a5a58d', '#ffe8d6', '#ffffff'] },
+        { cx: 118,  cy: -68,  cz: -45,  r: 40, pal: ['#1d3557', '#457b9d', '#a8dadc', '#f1faee'] },
+        { cx: 45,   cy: -65,  cz: -105, r: 43, pal: ['#590d22', '#c9184a', '#ff4d6d', '#ffb3c1'] },
+        { cx: -45,  cy: -68,  cz: -105, r: 43, pal: ['#6b705c', '#b7b7a4', '#ffe8d6', '#ffffff'] },
+        { cx: -118, cy: -65,  cz: -45,  r: 40, pal: ['#590d22', '#a4133c', '#ff2a5f', '#ff8fab'] },
+        { cx: -95,  cy: -15,  cz: 75,   r: 38, pal: ['#6b705c', '#b7b7a4', '#ffe8d6', '#ffffff'] },
+        { cx: 0,    cy: -15,  cz: 112,  r: 42, pal: ['#4a081c', '#a4133c', '#ff2a5f', '#ff8fab'] },
+        { cx: 95,   cy: -15,  cz: 75,   r: 38, pal: ['#7f4f24', '#d97706', '#f59e0b', '#fef08a'] },
+        { cx: 95,   cy: -15,  cz: -75,  r: 38, pal: ['#6e1435', '#d94e7c', '#ff8fab', '#ffe5ec'] },
+        { cx: 0,    cy: -15,  cz: -112, r: 42, pal: ['#590d22', '#c9184a', '#ff4d6d', '#ffb3c1'] },
+        { cx: -95,  cy: -15,  cz: -75,  r: 38, pal: ['#6b705c', '#a5a58d', '#ffe8d6', '#ffffff'] }
+      ];
+
+      flowers3D.forEach(fl => {
+        const len = Math.hypot(fl.cx, fl.cy + 40, fl.cz) || 1;
+        const nx = fl.cx / len, ny = (fl.cy + 40) / len, nz = fl.cz / len;
+        for (let lat = -Math.PI * 0.45; lat <= Math.PI * 0.5; lat += 0.23) {
+          const ringR = Math.cos(lat) * fl.r;
+          const steps = Math.max(8, Math.floor((2 * Math.PI * ringR) / 6.2));
+          for (let s = 0; s < steps; s++) {
+            const lon = (s / steps) * Math.PI * 2;
+            const petalRelief = Math.sin(lat * 6.5 + lon * 3 + Math.cos(lat * 3) * 1.8);
+            const rMod = fl.r + petalRelief * 4.5;
+            const lx = Math.cos(lon) * Math.cos(lat) * rMod;
+            const ly = Math.sin(lat) * rMod;
+            const lz = Math.sin(lon) * Math.cos(lat) * rMod;
+
+            let idx = 1, ch = '#';
+            if (petalRelief > 0.42) { idx = 3; ch = '0'; }
+            else if (petalRelief > -0.12) { idx = 2; ch = '*'; }
+            else if (petalRelief > -0.55) { idx = 1; ch = '='; }
+            else { idx = 0; ch = '@'; }
+
+            addChar3D(fl.cx + lx + nx * 6, fl.cy + ly + ny * 6, fl.cz + lz + nz * 6, ch, fl.pal[idx], 0.35);
+          }
+        }
+      });
+
+      const coneTopY = 42, coneBotY = 178;
+      for (let y = coneTopY; y <= coneBotY; y += 6.6) {
+        const prog = (y - coneTopY) / (coneBotY - coneTopY);
+        const radius = (1 - prog) * 124 + 14;
+        const steps = Math.max(14, Math.floor((2 * Math.PI * radius) / 6.6));
+        const isRibbonZone = y > 158;
+        for (let s = 0; s < steps; s++) {
+          const theta = (s / steps) * Math.PI * 2;
+          const fold = Math.sin(theta * 5 + y * 0.04);
+          const isHighlight = fold > 0.65;
+          let ch = isHighlight ? '0' : (fold > 0 ? '=' : ':');
+          let col = isHighlight ? '#e5e5e5' : (fold > 0 ? '#a89f99' : '#6c6460');
+          if (isRibbonZone) { ch = '@'; col = '#ff2a5f'; }
+          else if (y < coneTopY + 7) { ch = '#'; col = '#ffccd5'; }
+          addChar3D(Math.cos(theta) * radius, y, Math.sin(theta) * radius, ch, col, 0.6);
+        }
+      }
+
+      for (let a = 0; a < Math.PI * 2; a += 0.32) {
+        addChar3D(-15 + Math.cos(a) * 12, 168 + Math.sin(a) * 7, 18, '0', '#ff4d6d', 0.68);
+        addChar3D(15 + Math.cos(a) * 12, 168 + Math.sin(a) * 7, 18, '0', '#ff4d6d', 0.68);
+      }
+
+      for (let y = 182; y <= 238; y += 6.5) {
+        const prog = (y - 182) / 56;
+        const radius = 12 - prog * 3.5;
+        const steps = Math.max(8, Math.floor((2 * Math.PI * radius) / 6.2));
+        for (let s = 0; s < steps; s++) {
+          const theta = (s / steps) * Math.PI * 2;
+          const isBright = Math.sin(theta) > 0.4;
+          addChar3D(Math.cos(theta) * radius, y, Math.sin(theta) * radius, isBright ? '0' : '%', isBright ? '#95d5b2' : '#40916c', 0.85);
+        }
+      }
+    }
+
+    function resize() {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+      initStars3D();
+      buildBouquetASCII();
+      if (FOTO_RAMO_PERSONALIZADO) {
+        precargarFotoRamo(FOTO_RAMO_PERSONALIZADO);
+      }
+    }
+    window.addEventListener('resize', resize);
+
+    function project3D(x, y, z) {
+      const cosY = Math.cos(cam.rotY), sinY = Math.sin(cam.rotY);
+      const cosX = Math.cos(cam.rotX), sinX = Math.sin(cam.rotX);
+      const x1 = x * cosY - z * sinY;
+      const z1 = z * cosY + x * sinY;
+      const y2 = y * cosX - z1 * sinX;
+      const z2 = z1 * cosX + y * sinX;
+      const fov = 680;
+      const scale = (fov / (fov + z2)) * cam.zoom;
+      return {
+        sx: width / 2 + cam.panX + x1 * scale,
+        sy: height / 2 - 10 + cam.panY + y2 * scale,
+        z: z2,
+        scale: scale
+      };
+    }
+
+    function drawRoundedPhoto(photoObj, proj) {
+      if (proj.z < -450) return;
+      const h = 135 * proj.scale;
+      const w = h * photoObj.aspect;
+      const x = proj.sx - w / 2;
+      const y = proj.sy - h / 2;
+      const alpha = Math.max(0.18, Math.min(0.68, 1 - (proj.z + 200) / 1100));
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      const r = 10 * proj.scale;
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+      ctx.clip();
+      ctx.drawImage(photoObj.img, x, y, w, h);
+      ctx.strokeStyle = 'rgba(255, 182, 193, 0.5)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const now = Date.now();
+      const elapsed = now - startTime;
+
+      cam.targetRotY += cam.autoSpin;
+      cam.rotY += (cam.targetRotY - cam.rotY) * 0.08;
+      cam.rotX += (cam.targetRotX - cam.rotX) * 0.08;
+      cam.panX += (cam.targetPanX - cam.panX) * 0.08;
+      cam.panY += (cam.targetPanY - cam.panY) * 0.08;
+      cam.zoom += (cam.targetZoom - cam.zoom) * 0.08;
+
+      ctx.fillStyle = '#030305';
+      ctx.fillRect(0, 0, width, height);
+
+      for (let i = 0; i < spaceStars.length; i++) {
+        const s = spaceStars[i];
+        s.y += s.speedY;
+        s.alpha += s.twinkle;
+        if (s.alpha > 1 || s.alpha < 0.2) s.twinkle *= -1;
+        if (s.y < -height * 1.1) s.y = height * 1.1;
+        const p = project3D(s.x, s.y, s.z);
+        if (p.z < -550) continue;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0.1, Math.min(1, s.alpha));
+        ctx.font = `${Math.max(5, s.size * p.scale)}px monospace`;
+        if (s.isHeart) {
+          ctx.fillStyle = '#ff4d79';
+          ctx.fillText('♥', p.sx, p.sy);
+        } else {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillText('✦', p.sx, p.sy);
+        }
+        ctx.restore();
+      }
+
+      const projectedPhotos = floatingPhotos.map(ph => {
+        ph.baseAngle += ph.orbitSpeed;
+        const px = Math.cos(ph.baseAngle) * ph.radius;
+        const pz = Math.sin(ph.baseAngle) * ph.radius;
+        const py = ph.y + Math.sin(now * 0.0012 + ph.bobPhase) * 14;
+        return { ph: ph, proj: project3D(px, py, pz) };
+      });
+      projectedPhotos.sort((a, b) => b.proj.z - a.proj.z);
+
+      projectedPhotos.forEach(item => {
+        if (item.proj.z >= 0) drawRoundedPhoto(item.ph, item.proj);
+      });
+
+      const projectedASCII = [];
+      for (let i = 0; i < bouquetASCII.length; i++) {
+        const pt = bouquetASCII[i];
+        if (elapsed < pt.delay) continue;
+        const p = project3D(pt.x, pt.y, pt.z);
+        if (p.z < -520) continue;
+        projectedASCII.push({
+          sx: p.sx, sy: p.sy, z: p.z, scale: p.scale,
+          char: pt.char, color: pt.color, fontSize: pt.fontSize
+        });
+      }
+
+      projectedASCII.sort((a, b) => b.z - a.z);
+
+      for (let i = 0; i < projectedASCII.length; i++) {
+        const p = projectedASCII[i];
+        let sx = p.sx, sy = p.sy;
+        const dx = mouse.x - sx, dy = mouse.y - sy;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < 55 && !cam.mode) {
+          const force = (55 - dist) / 55;
+          sx -= (dx / dist) * force * 6;
+          sy -= (dy / dist) * force * 6;
+        }
+        ctx.fillStyle = p.color;
+        ctx.font = `bold ${(p.fontSize * p.scale).toFixed(1)}px "Courier New", monospace`;
+        ctx.fillText(p.char, sx, sy);
+      }
+
+      projectedPhotos.forEach(item => {
+        if (item.proj.z < 0) drawRoundedPhoto(item.ph, item.proj);
+      });
+    }
+
+    precargarFotosFondo();
+    resize();
+    animate();
+  </script>
+</body>
+</html>
